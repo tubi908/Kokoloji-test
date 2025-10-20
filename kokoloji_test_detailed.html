@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kokoloji — Ayrıntılı Kişilik Analizi</title>
+<style>
+  body{font-family:Inter,system-ui,Segoe UI,Arial;max-width:900px;margin:18px auto;padding:20px;background:#f7f9fc;color:#111;}
+  .card{background:white;padding:20px;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+  h1{margin:0 0 8px;font-size:1.6rem}
+  p.lead{margin:0 0 18px;color:#555}
+  .q{margin:18px 0}
+  .opts button{display:block;margin:8px 0;padding:10px;border-radius:8px;border:1px solid #e6e9ef;background:#fff;cursor:pointer;text-align:left}
+  .opts button:hover{background:#f0f4ff}
+  .hidden{display:none}
+  .result{font-size:1rem;line-height:1.5}
+  footer{margin-top:18px;color:#666;font-size:.9rem}
+  .share{margin-top:12px}
+  .btn {display:inline-block;padding:8px 12px;border-radius:8px;border:0;background:#1f6feb;color:#fff;text-decoration:none}
+  .small{font-size:.9rem;color:#666}
+  .trait{margin:12px 0;padding:12px;border-radius:8px;background:#fbfdff;border:1px solid #eef6ff}
+  .trait h3{margin:0 0 6px}
+  .bar{height:10px;border-radius:8px;background:#e6eefb;overflow:hidden}
+  .bar > i{display:block;height:100%;background:#1f6feb;border-radius:8px 0 0 8px}
+  .section{margin-top:12px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Kokoloji — Ayrıntılı Kişilik Analizi</h1>
+  <p class="lead">Bu versiyon, verdiğin cevaplara dayanarak daha kapsamlı bir (eğlencelik) psikolojik profil sunar: beş geniş boyut, güçlü yönler, zorluklar, günlük öneriler ve kısa bir eylem planı içerir. Bu bir eğlence/öz-değerlendirme aracıdır — tıbbi/psikolojik tanı yerine geçmez.</p>
+
+  <div id="stage">
+    <div id="intro">
+      <p>Hazırsan başlamak için alttaki düğmeye tıkla. Sonunda ayrıntılı bir rapor göreceksin.</p>
+      <button id="start" class="btn">Teste Başla</button>
+    </div>
+
+    <div id="quiz" class="hidden"></div>
+
+    <div id="result" class="hidden card"></div>
+  </div>
+
+  <footer>
+    <div class="small">Kişisel ve gizlidir; HTML dosyanı indirip istediğin yerde saklayabilirsin.</div>
+    <div class="share">
+      <a id="downloadLink" class="btn" href="#">HTML İndir</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+const questions = [
+  {q: "1) Bir ormandasın. En çok hangi öğe dikkatini çeker?", opts: ["Ağaçların yüksekliği","Yerdeki çiçekler","Güneş ışığının kırılması","Rüzgarın sesi"]},
+  {q: "2) Sahildeyken ne yaparsın?", opts: ["Denize bakarım","Kumda yürürüm","Denize girerim","Kumdan bir şey yaparım"]},
+  {q: "3) Eski bir evde tek odada kalıyorsun. Hangi nesne senin için önemlidir?", opts: ["Ayna","Saat","Kitap","Pencere"]},
+  {q: "4) Bir yolda hiç tanımadığın biriyle karşılaşıyorsun. İlk tepkin nedir?", opts: ["Selam veririm","Günaydın derim ve geçerim","Göz temasından kaçınırım","Konuşmayı başlatırım"]},
+  {q: "5) Hayvanlara yaklaşımın? ", opts: ["Yakın olmak isterim","Uzaktan izlemeyi severim","Sevdiğim hayvanı evcilleştiririm","Korkarım, yaklaşmam"]},
+  {q: "6) Gece yarısı uyanıyorsun; ilk hissettiğin nedir?", opts: ["Merak","Kaygı","Huzur","Can sıkıntısı"]},
+  {q: "7) Küçük bir hediye aldın; nasıl saklarsın?", opts: ["Kutuda saklarım","Gizli bir çekmeceye koyarım","Yanımda taşırım","Sevdiklerime gösteririm"]},
+  {q: "8) Bir göl kenarında oturuyorsun; su nasıl?", opts: ["Durgun","Hafif dalgalı","Akıyor gibi","Bulanık"]},
+  {q: "9) Bir anahtar buldun; ne yaparsın?", opts: ["Cebime koyarım","Yakınlarda ararım","Birine sorarım","Etrafı araştırırım"]},
+  {q: "10) Zor bir kararın var; nasıl karar verirsin?", opts: ["Hissettiğim şeye göre","Mantıkla","Başkasına danışırım","Beklerim zaman geçsin"]},
+];
+
+const answers = [];
+
+function start() {
+  document.getElementById('intro').classList.add('hidden');
+  const quiz = document.getElementById('quiz');
+  quiz.classList.remove('hidden');
+  renderQuestion(0);
+}
+
+function renderQuestion(i) {
+  const q = questions[i];
+  const container = document.getElementById('quiz');
+  container.innerHTML = '';
+  const el = document.createElement('div');
+  el.innerHTML = `<div><strong>${q.q}</strong></div>`;
+  const opts = document.createElement('div');
+  opts.className = 'opts';
+  q.opts.forEach((o, idx) => {
+    const btn = document.createElement('button');
+    btn.textContent = o;
+    btn.onclick = () => { answers[i] = idx; if (i+1 < questions.length) renderQuestion(i+1); else showResult(); };
+    opts.appendChild(btn);
+  });
+  el.appendChild(opts);
+  container.appendChild(el);
+  const progress = document.createElement('div');
+  progress.className = 'small';
+  progress.style.marginTop = '12px';
+  progress.textContent = `Soru ${i+1} / ${questions.length}`;
+  container.appendChild(progress);
+}
+
+function showResult() {
+  document.getElementById('quiz').classList.add('hidden');
+  const res = document.getElementById('result');
+  res.classList.remove('hidden');
+  const report = detailedAnalyze(answers);
+  res.innerHTML = report;
+  // enable download
+  const blob = new Blob([document.documentElement.outerHTML], {type: "text/html"});
+  const url = URL.createObjectURL(blob);
+  document.getElementById('downloadLink').href = url;
+  document.getElementById('downloadLink').download = "kokoloji_test_detailed.html";
+}
+
+function labelFromScore(v){
+  if (v >= 75) return "Yüksek";
+  if (v >= 50) return "Orta-yüksek";
+  if (v >= 35) return "Orta-düşük";
+  return "Düşük";
+}
+
+function traitParagraph(name, score, explanation, tips){
+  const label = labelFromScore(score);
+  return `<div class="trait"><h3>${name} — ${score}% (${label})</h3>
+    <div class="bar"><i style="width:${score}%"></i></div>
+    <p style="margin:8px 0">${explanation}</p>
+    <div><strong>Öneriler:</strong><ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+  </div>`;
+}
+
+function detailedAnalyze(ans){
+  if (!ans || ans.length < questions.length) return "<p class='small'>Lütfen tüm soruları yanıtla.</p>";
+  // Map answers to five traits: Extraversion, Emotional Stability (reverse neuroticism), Openness, Conscientiousness, Agreeableness
+  let E=0, ES=0, O=0, C=0, A=0;
+  ans.forEach((a,i)=>{
+    // arbitrary mapping crafted for richer profiles
+    switch(i){
+      case 0: // forest
+        if (a===0){E+=8; O+=4} // trees -> big, social metaphor
+        if (a===1){O+=8; A+=2}
+        if (a===2){ES+=6; O+=3}
+        if (a===3){ES+=6; C+=2}
+        break;
+      case 1: // beach
+        if (a===0){ES+=5; A+=2}
+        if (a===1){C+=6; ES+=2}
+        if (a===2){E+=8; O+=2}
+        if (a===3){O+=6; A+=3}
+        break;
+      case 2: // object in room
+        if (a===0){O+=6; A+=2}
+        if (a===1){C+=8; ES+=2}
+        if (a===2){O+=8; ES+=1}
+        if (a===3){E+=5; O+=3}
+        break;
+      case 3: // stranger reaction
+        if (a===0){E+=6; A+=3}
+        if (a===1){ES+=4; C+=2}
+        if (a===2){ES+=6; C+=1}
+        if (a===3){E+=8; O+=2}
+        break;
+      case 4: // animals
+        if (a===0){A+=8; ES+=2}
+        if (a===1){ES+=6; O+=2}
+        if (a===2){C+=6; A+=2}
+        if (a===3){ES+=4; A+=1}
+        break;
+      case 5: // midnight feeling
+        if (a===0){O+=6; ES+=2}
+        if (a===1){ES+=8} // anxiety -> lower emotional stability, but we add to a 'negative' bucket, handle later
+        if (a===2){ES+=8}
+        if (a===3){O+=4; ES+=1}
+        break;
+      case 6: // gift storage
+        if (a===0){C+=8; A+=2}
+        if (a===1){C+=6; O+=2}
+        if (a===2){E+=6; A+=2}
+        if (a===3){A+=8; E+=1}
+        break;
+      case 7: // lake water
+        if (a===0){ES+=8; O+=2}
+        if (a===1){ES+=5; O+=2}
+        if (a===2){E+=6; O+=3}
+        if (a===3){ES+=2; O+=6}
+        break;
+      case 8: // key found
+        if (a===0){C+=8; ES+=2}
+        if (a===1){C+=6; O+=2}
+        if (a===2){A+=6; E+=2}
+        if (a===3){O+=6; ES+=1}
+        break;
+      case 9: // decision making
+        if (a===0){A+=4; O+=4}
+        if (a===1){C+=8}
+        if (a===2){A+=6; ES+=2}
+        if (a===3){ES+=4; C+=1}
+        break;
+    }
+  });
+
+  // Adjust for anxiety choice (question 6 answer index 1 means 'Kaygı' - penalize Emotional Stability)
+  if (ans[5] === 1){ ES -= 6; } // reduce ES if answered 'kaygı'
+  // Normalize scores into 0-100 roughly.
+  const maxPossible = 80; // rough upper bound from mapping
+  const toPercent = v => Math.max(0, Math.min(100, Math.round((v / maxPossible) * 100)));
+  const E_p = toPercent(E);
+  const ES_p = toPercent(ES);
+  const O_p = toPercent(O);
+  const C_p = toPercent(C);
+  const A_p = toPercent(A);
+
+  // Build narrative
+  let html = `<h2>Detaylı Rapor</h2>`;
+  html += `<p class="small"><strong>Özet:</strong> Seçimlerine göre birden fazla güçlü yön ve bazı zorlandığın alanlar gözlemleniyor. Aşağıda beş geniş boyut (Dışadönüklük, Duygusal Dayanıklılık, Açıklık/Yaratıcılık, Sorumluluk/Disiplin, Uyumluluk) için ayrıntı, günlük öneriler ve kısa eylem planı bulacaksın.</p>`;
+
+  html += traitParagraph("Dışadönüklük (Extraversion)", E_p,
+    (E_p>=65) ? "Sosyal, enerjik ve çevrenle etkileşimde bulunmaktan keyif alan bir yapın var. Yeni kişilerle tanışmak ve dış dünya deneyimleri seni motive eder." :
+    (E_p>=40) ? "Dengeli bir yapın var: sosyal durumlarda rahatsın ama yalnızlıktan da hoşlanırsın." :
+    "Daha içe dönük ve sakin bir profilin var; tek başına zaman geçirmekten besleniyorsun ve derin ilişkilere değer verirsin.",
+    ["Sosyal etkinliklerde küçük hedefler koy (ör. bir sohbet başlat).","Enerjini zorlamadan artırmak için grup aktiviteleri seç."]
+  );
+
+  html += traitParagraph("Duygusal Dayanıklılık (Emotional Stability)", ES_p,
+    (ES_p>=65) ? "Stresle başa çıkma kapasiten yüksek; genellikle sakin ve kontrolünü koruyorsun." :
+    (ES_p>=40) ? "Orta düzeyde duygusal dayanıklılık: bazen stres hissedebilirsin, fakat genellikle dengeyi sağlayabiliyorsun." :
+    "Duygusal olarak daha hassas olabilirsin; kaygı veya dalgalanmalar zaman zaman moralini etkileyebilir.",
+    ["Nefes egzersizleri veya kısa meditasyonlar dene (günde 5–10 dk).","Uyku ve düzenli egzersiz duygusal denge için önemli."]
+  );
+
+  html += traitParagraph("Açıklık / Yaratıcılık (Openness)", O_p,
+    (O_p>=65) ? "Hayal gücün ve merakın güçlü; yeni fikirler ve farklı deneyimler seni cezbeder." :
+    (O_p>=40) ? "Yaratıcı yönün var; yeni fikirlere açıksın ama pratik kaygılarla dengeliyorsun." :
+    "Daha geleneksel ve pratik bir yaklaşımın olabilir; yeni fikirlere adım adım açılıyorsun.",
+    ["Küçük yaratıcı projeler başlat (günlük 10–20 dk çizim/yazma).","Farklı türlerde kitaplar/filmler keşfet."]
+  );
+
+  html += traitParagraph("Sorumluluk / Disiplin (Conscientiousness)", C_p,
+    (C_p>=65) ? "Organize, planlı ve hedef odaklısın. Projeleri bitirme konusunda güçlü bir yeteneğin var." :
+    (C_p>=40) ? "Genellikle düzenli ve sorumlu davranıyorsun; bazen motivasyon dalgalanması yaşayabilirsin." :
+    "Daha esnek ve spontane bir yaklaşımın var; planlamayı geliştirmek iş ve ders başarını artırabilir.",
+    ["Küçük günlük yapılacaklar listeleri oluştur (3 öncelikli görev).","Zaman bloklama ile odaklanmayı dene."]
+  );
+
+  html += traitParagraph("Uyumluluk / İşbirlikçilik (Agreeableness)", A_p,
+    (A_p>=65) ? "Empatik, yardımsever ve ilişkilerde uyum sağlamaya eğilimsin. Başkalarının duygularına önem verirsin." :
+    (A_p>=40) ? "Dost canlısı ve işbirlikçisin; sınır koyma gerektiğinde bunu yapabilirsin." :
+    "Daha bağımsız ve eleştirel bir yaklaşımın olabilir; açık iletişim kurmak ilişkilerini güçlendirir.",
+    ["Geri bildirim verirken 'ben' dili kullanmayı dene.","Empati kurmak için aktif dinleme egzersizleri yap."]
+  );
+
+  // Strengths and challenges
+  html += `<div class="section"><h3>Güçlü Yanlar</h3><ul>`;
+  // heuristics for strengths based on top traits
+  const pairs = [{k:"Dışadönüklük",v:E_p},{k:"Duygusal Dayanıklılık",v:ES_p},{k:"Açıklık",v:O_p},{k:"Sorumluluk",v:C_p},{k:"Uyumluluk",v:A_p}];
+  pairs.sort((a,b)=>b.v-a.v);
+  for (let i=0;i<3;i++){ html += `<li>${pairs[i].k} - ${pairs[i].v}%</li>`; }
+  html += `</ul></div>`;
+
+  html += `<div class="section"><h3>Geliştirilmesi Önerilen Alanlar</h3><ul>`;
+  pairs.reverse();
+  for (let i=0;i<2;i++){ html += `<li>${pairs[i].k} - ${pairs[i].v}% — Öneri: ${pairs[i].k==='Duygusal Dayanıklılık' ? 'Stres yönetimi egzersizleri' : pairs[i].k==='Sorumluluk' ? 'Küçük hedeflerle plan geliştirme' : 'Açık iletişim ve pratik uygulamalar'}</li>`; }
+  html += `</ul></div>`;
+
+  // Short action plan
+  html += `<div class="section"><h3>Kısa Eylem Planı (2 hafta)</h3><ol>`;
+  html += `<li>Günlük: Sabah/akşam 5 dakika nefes veya farkındalık çalışması.</li>`;
+  html += `<li>Haftada 2: 30 dakika yaratıcı faaliyet (yazı, çizim, fotoğraf).</li>`;
+  html += `<li>Her gün: 3 öncelikli görev listesi (zaman bloklama ile).</li>`;
+  html += `</ol></div>`;
+
+  // Suggested activities & careers
+  html += `<div class="section"><h3>Önerilen Aktiviteler / İlgi Alanları</h3><p>`;
+  html += `Eğer <strong>Yaratıcılık</strong> yüksekse: sanat, yazarlık, tasarım projeleri; <strong>Dışadönüklük</strong> yüksekse: grup sporları, etkinlik organizasyonu; <strong>Sorumluluk</strong> yüksekse: proje yönetimi, planlama rolleri.</p>`;
+  html += `</div>`;
+
+  // Wellbeing tips
+  html += `<div class="section"><h3>Günlük Zihinsel Sağlık İpuçları</h3><ul>`;
+  html += `<li>Uyku düzenine dikkat et (7–9 saat hedefle).</li>`;
+  html += `<li>Hareket: Hafif aerobik veya yürüyüş 3–4 kez/hafta.</li>`;
+  html += `<li>Duygularını takip etmek için kısa günlük tut (2–3 cümle yeter).</li>`;
+  html += `</ul></div>`;
+
+  html += `<div class="section small"><strong>Uyarı:</strong> Bu analiz eğlence amaçlıdır ve kapsamlı psikolojik değerlendirme yerine geçmez. Eğer yoğun kaygı, düşük ruh hali veya günlük işlevselliğini etkileyen sorunlar yaşıyorsan, bir ruh sağlığı uzmanına başvurmanı öneririm.</div>`;
+
+  // Raw scores table (for curious users)
+  html += `<div class="section"><h3>Ham Puanlar (görüntü amaçlı)</h3><p class="small">Dışadönüklük: ${E} — Duygusal Dayanıklılık: ${ES} — Açıklık: ${O} — Sorumluluk: ${C} — Uyumluluk: ${A}</p></div>`;
+
+  return html;
+}
+
+document.getElementById('start').addEventListener('click', start);
+</script>
+</body>
+</html>
